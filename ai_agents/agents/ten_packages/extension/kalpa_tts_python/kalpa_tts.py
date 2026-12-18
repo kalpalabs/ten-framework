@@ -90,7 +90,7 @@ def _error_from_message(
     error_type = str(body.get("type") or "error")
     return KalpaTTSError(
         error_type,
-        # Vendor messages can quote the text or credentials sent to Kalpa.
+        # Downstream, only the type. Kalpa's own text is logged at debug.
         f"Kalpa reported {error_type}",
         permanent=error_type in PERMANENT_CLOSE_CODES.values()
         or (opening and error_type == INVALID_REQUEST),
@@ -282,7 +282,7 @@ class KalpaTTSClient:
             if not isinstance(message, dict):
                 raise ValueError("not a JSON object")
             if message.get("type") == "error":
-                raise _error_from_message(message, opening=True)
+                raise self._reported_error(message, opening=True)
             if message.get("type") != "sessionCreated":
                 raise ValueError("no sessionCreated")
         except ConnectionClosed as exc:
@@ -342,7 +342,7 @@ class KalpaTTSClient:
                         str(message.get("status") or "completed"),
                     )
                 elif kind == "error":
-                    error = _error_from_message(message)
+                    error = self._reported_error(message)
                     if message.get("fatal") or error.permanent:
                         return error
                     await self._emit("on_response_error", error)
@@ -352,6 +352,25 @@ class KalpaTTSClient:
         finally:
             keepalive.cancel()
             await asyncio.gather(keepalive, return_exceptions=True)
+
+    def _reported_error(
+        self, message: dict[str, Any], *, opening: bool = False
+    ) -> KalpaTTSError:
+        """The error in a Kalpa `error` message. Kalpa's text names what was
+        refused (a setting, the voice or a limit) and never quotes the text
+        sent. It goes to the debug log only, with the key masked."""
+        error = _error_from_message(message, opening=opening)
+        body = message.get("error")
+        detail = (
+            str(body.get("message") or "") if isinstance(body, dict) else ""
+        )
+        if self._config.api_key:
+            detail = detail.replace(self._config.api_key, "***")
+        self._ten_env.log_debug(
+            f"vendor_error: {error.error_type}: {detail}",
+            category=LOG_CATEGORY_VENDOR,
+        )
+        return error
 
     async def _keepalive(self, ws: Any) -> None:
         """An empty `sendText` is a no-op for Kalpa and resets its idle timer."""

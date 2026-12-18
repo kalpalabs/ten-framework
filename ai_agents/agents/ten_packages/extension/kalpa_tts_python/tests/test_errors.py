@@ -4,6 +4,7 @@
 # See the LICENSE file for more information.
 #
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -101,6 +102,27 @@ def test_a_request_in_trouble_ends_once_and_the_next_one_completes(
     # r2 ran on a session that holds nothing of a request that failed.
     assert server.sessions[-1]["utterances"] == texts[end != OK :]
     assert texts[0] not in repr(rec.of("error"))
+
+
+def test_kalpa_error_text_goes_to_the_debug_log_only(running):
+    logged = []
+
+    class Env:
+        def log_debug(self, message, category=None):
+            logged.append((message, category))
+
+    config = SimpleNamespace(api_key=SECRET)
+    client = running.kalpa_tts.KalpaTTSClient(config, Env(), None)
+    text = f"Unknown voice 'x' for {SECRET}."
+    reported = {"type": "invalid_request", "message": text}
+    error = client._reported_error({"type": "error", "error": reported})
+    # Downstream, the error names its type only. Kalpa's text, which says
+    # what was refused, is in the debug log, with the key masked.
+    assert error.message == "Kalpa reported invalid_request"
+    vendor = running.kalpa_tts.LOG_CATEGORY_VENDOR
+    assert logged == [
+        ("vendor_error: invalid_request: Unknown voice 'x' for ***.", vendor)
+    ]
 
 
 @pytest.mark.parametrize(
