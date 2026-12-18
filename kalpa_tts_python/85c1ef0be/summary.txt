@@ -1,0 +1,33 @@
+TEN guarder  /  kalpa_tts_python
+
+  Commit         85c1ef0be7f62405972ec141c6c0438234d7c5cc
+  TEN base       571ed3a73a543fe78371d3459260b9d9c0a64501
+  Started        Fri Dec 18 09:42:06 UTC 2026
+  Finished       Fri Dec 18 09:48:13 UTC 2026
+
+$ task tts-guarder-test EXTENSION=kalpa_tts_python -- -rA
+collected 114 items
+tests/test_append_input.py .                                             [  0%]
+tests/test_append_input_stress.py .                                      [  1%]
+tests/test_append_input_without_text_input_end.py .                      [  2%]
+tests/test_append_interrupt.py .                                         [  3%]
+tests/test_basic_audio_setting.py .                                      [  4%]
+tests/test_connection_status.py .                                        [  5%]
+tests/test_corner_input.py .                                             [  6%]
+tests/test_dump.py .                                                     [  7%]
+tests/test_dump_each_request_id.py .                                     [  7%]
+tests/test_empty_text_request.py .                                       [  8%]
+tests/test_flush.py .                                                    [  9%]
+tests/test_interleaved_requests.py .                                     [ 10%]
+tests/test_invalid_required_params.py .                                  [ 11%]
+tests/test_invalid_text_handling.py .                                    [ 12%]
+tests/test_metrics.py ..                                                 [ 14%]
+tests/test_miss_required_params.py .                                     [ 14%]
+tests/test_provider_ttfb_hooks.py s....ss.sss                            [ 24%]
+tests/test_soul_ttfb_reference.py ...                                    [ 27%]
+tests/test_subtitle_alignment.py ss                                      [ 28%]
+tests/test_timing_hooks.py .................................s            [ 58%]
+tests/test_ttfb_endpoints.py ssssssssss..                                [ 69%]
+tests/test_ttfb_hooks.py ...................................             [100%]
+
+================== 95 passed, 19 skipped in 364.54s (0:06:04) ==================
